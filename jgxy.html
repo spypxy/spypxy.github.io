@@ -1,1 +1,1516 @@
-1
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>家庭药箱大检查 · H5互动小游戏 Demo（摄像头扫码 / openFDA 联网版）</title>
+    <style>
+        :root {
+            --primary: #2E7DD1;
+            --primary-dark: #1B5FA8;
+            --green: #2FA98C;
+            --green-light: #E6F5F0;
+            --orange: #F5A623;
+            --orange-light: #FDF3E3;
+            --red: #E5533C;
+            --red-light: #FDECEC;
+            --bg: #F4F8FB;
+            --card: #FFFFFF;
+            --text: #2B3A4A;
+            --text-light: #6B7A8A;
+            --border: #E3EBF2;
+            --radius: 16px;
+            --shadow: 0 6px 24px rgba(46,125,209,0.08);
+            --shadow-hover: 0 12px 32px rgba(46,125,209,0.16);
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        html { scroll-behavior: smooth; }
+        body {
+            font-family: "PingFang SC", "Microsoft YaHei", "Segoe UI", sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            font-size: 15px;
+            line-height: 1.7;
+            background-image:
+                radial-gradient(circle at 10% 6%, rgba(47,169,140,.10) 0, transparent 32%),
+                radial-gradient(circle at 90% 3%, rgba(46,125,209,.12) 0, transparent 34%);
+            min-height: 100vh;
+        }
+
+        /* ===== 顶部导航 ===== */
+        .topnav {
+            position: sticky; top: 0; z-index: 90;
+            display: flex; align-items: center; gap: 12px;
+            padding: 10px 16px;
+            background: rgba(255,255,255,.92);
+            backdrop-filter: blur(8px);
+            border-bottom: 1px solid var(--border);
+        }
+        .topnav .back-btn {
+            background: none; border: none; cursor: pointer;
+            font-size: 20px; color: var(--primary);
+            padding: 6px 10px; border-radius: 10px;
+            min-width: 42px; min-height: 42px;
+        }
+        .topnav .back-btn:hover { background: var(--green-light); }
+        .topnav .brand { display: flex; align-items: center; gap: 8px; font-weight: 800; color: var(--primary-dark); font-size: 16px; flex: 1; white-space: nowrap; }
+        .topnav .nav-menu { display: flex; gap: 6px; }
+        .topnav .nav-menu button {
+            background: none; border: 1px solid transparent; cursor: pointer;
+            color: var(--text-light); font-size: 14px; padding: 7px 12px; border-radius: 999px;
+            transition: all .2s;
+        }
+        .topnav .nav-menu button.active { background: linear-gradient(135deg, var(--primary), var(--green)); color: #fff; font-weight: 600; }
+        .topnav .nav-menu button:not(.active):hover { background: var(--green-light); color: var(--green); }
+
+        /* ===== 视图容器 ===== */
+        .view { display: none; animation: fadeIn .35s ease; }
+        .view.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .wrap { max-width: 760px; margin: 0 auto; padding: 22px 16px 70px; }
+
+        /* ===== 首页 ===== */
+        .brand {
+            text-align: center; margin: 0 auto 20px; padding: 16px 18px 14px;
+            max-width: 620px; border-radius: 16px;
+            background: linear-gradient(135deg, rgba(46,125,209,.08), rgba(47,169,140,.06));
+            border: 1px solid rgba(46,125,209,.14);
+        }
+        .brand .brand-main {
+            font-size: 36px; font-weight: 800; color: #1B5FA8;
+            letter-spacing: 2px; line-height: 1.25;
+            display: flex; align-items: center; justify-content: center; gap: 14px;
+        }
+        .brand .brand-main .q { color: #2E7DD1; }
+        .brand .brand-icon { width: 60px; height: 60px; flex: 0 0 auto; animation: brandFloat 3s ease-in-out infinite; }
+        @keyframes brandFloat { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
+        .brand .brand-sub {
+            margin-top: 8px; font-size: 15px; color: #7a8794;
+            letter-spacing: .5px;
+        }
+        @media (max-width: 520px) {
+            .brand { padding: 13px 12px 11px; margin-bottom: 14px; }
+            .brand .brand-main { font-size: 28px; gap: 8px; }
+            .brand .brand-icon { width: 46px; height: 46px; }
+            .brand .brand-sub { font-size: 13px; }
+        }
+        .hero {
+            background: linear-gradient(135deg, #1B5FA8 0%, #2E7DD1 48%, #2FA98C 100%);
+            border-radius: 22px; color: #fff; text-align: center;
+            padding: 42px 24px 36px; margin-bottom: 22px; position: relative; overflow: hidden;
+            box-shadow: 0 10px 32px rgba(46,125,209,.3);
+        }
+        .hero::before, .hero::after { content: ""; position: absolute; border-radius: 50%; background: rgba(255,255,255,.08); }
+        .hero::before { width: 220px; height: 220px; top: -90px; left: -60px; }
+        .hero::after { width: 180px; height: 180px; bottom: -80px; right: -50px; }
+        .hero .hero-icon { font-size: 54px; animation: float 3s ease-in-out infinite; filter: drop-shadow(0 4px 12px rgba(0,0,0,.2)); }
+        @keyframes float { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-9px); } }
+        .hero h1 { font-size: clamp(24px, 5vw, 34px); font-weight: 800; margin: 8px 0 6px; letter-spacing: 1px; }
+        .hero p { opacity: .94; font-size: clamp(13px, 3vw, 15px); }
+        .hero .hero-actions { margin-top: 22px; display: flex; justify-content: center; gap: 14px; flex-wrap: wrap; }
+        .btn {
+            display: inline-flex; align-items: center; gap: 8px;
+            border: none; cursor: pointer; border-radius: 999px;
+            padding: 13px 26px; font-size: 16px; font-weight: 700;
+            transition: transform .2s, box-shadow .2s;
+            font-family: inherit;
+        }
+        .btn:hover { transform: translateY(-2px); }
+        .btn-primary { background: linear-gradient(135deg, var(--primary), var(--green)); color: #fff; box-shadow: 0 6px 18px rgba(46,125,209,.35); }
+        .btn-white { background: rgba(255,255,255,.95); color: var(--primary-dark); box-shadow: 0 4px 14px rgba(0,0,0,.12); }
+        .btn-ghost { background: transparent; border: 2px solid var(--primary); color: var(--primary); }
+        .btn-block { width: 100%; justify-content: center; }
+        .btn:disabled { opacity: .6; cursor: not-allowed; transform: none; }
+
+        .feature-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin: 20px 0; }
+        .feature-card {
+            background: var(--card); border-radius: var(--radius); padding: 18px 14px; text-align: center;
+            box-shadow: var(--shadow); transition: box-shadow .3s, transform .3s; cursor: pointer; border: 2px solid transparent;
+        }
+        .feature-card:hover { box-shadow: var(--shadow-hover); transform: translateY(-4px); border-color: var(--green); }
+        .feature-card .f-icon { font-size: 32px; }
+        .feature-card h4 { font-size: 15px; margin: 8px 0 4px; color: var(--primary-dark); }
+        .feature-card p { font-size: 12.5px; color: var(--text-light); line-height: 1.55; }
+
+        .howto { background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); padding: 22px; margin: 20px 0; }
+        .howto h3 { color: var(--primary-dark); font-size: 18px; margin-bottom: 14px; display: flex; align-items: center; gap: 8px; }
+        .howto .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+        .howto .step { background: var(--bg); border-radius: 12px; padding: 14px; text-align: center; }
+        .howto .step .s-num { width: 30px; height: 30px; margin: 0 auto 8px; border-radius: 50%; background: linear-gradient(135deg, var(--primary), var(--green)); color: #fff; font-weight: 800; display: flex; align-items: center; justify-content: center; }
+        .howto .step b { font-size: 14px; color: var(--text); }
+        .howto .step p { font-size: 12.5px; color: var(--text-light); margin-top: 4px; }
+
+        .disclaimer-box { background: var(--orange-light); border: 1px dashed var(--orange); color: #8a5a12; border-radius: 12px; padding: 12px 16px; font-size: 13px; margin: 20px 0; }
+        .https-warn { background: var(--red-light); border: 1px dashed var(--red); color: #9C3B2A; border-radius: 12px; padding: 12px 16px; font-size: 13.5px; margin: 0 0 16px; display: none; }
+        .https-warn.show { display: block; }
+
+        /* ===== 问卷 ===== */
+        .quiz-progress { margin-bottom: 18px; }
+        .quiz-progress .bar { height: 10px; background: #E8EFF5; border-radius: 999px; overflow: hidden; }
+        .quiz-progress .bar > div { height: 100%; background: linear-gradient(90deg, var(--primary), var(--green)); border-radius: 999px; transition: width .4s ease; }
+        .quiz-progress .meta { display: flex; justify-content: space-between; font-size: 13px; color: var(--text-light); margin-top: 8px; }
+        .quiz-progress .meta b { color: var(--primary); }
+
+        .quiz-card { background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); padding: 26px 24px; }
+        .quiz-card .q-dim { display: inline-flex; align-items: center; gap: 6px; background: var(--green-light); color: #157A64; font-size: 13px; font-weight: 700; padding: 5px 12px; border-radius: 999px; }
+        .quiz-card h3 { font-size: 19px; margin: 14px 0 6px; color: var(--text); }
+        .quiz-card .q-sub { font-size: 13px; color: var(--text-light); margin-bottom: 16px; }
+
+        .option {
+            display: flex; align-items: center; gap: 12px;
+            width: 100%; text-align: left; cursor: pointer;
+            border: 2px solid var(--border); background: #fff; border-radius: 14px;
+            padding: 14px 16px; margin-bottom: 12px; font-size: 15px; font-family: inherit; color: var(--text);
+            transition: all .2s;
+        }
+        .option:hover { border-color: var(--green); background: var(--green-light); }
+        .option.selected { border-color: var(--primary); background: rgba(46,125,209,.06); box-shadow: 0 4px 14px rgba(46,125,209,.14); }
+        .option .o-mark { width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--border); flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: 12px; color: #fff; }
+        .option.selected .o-mark { background: var(--primary); border-color: var(--primary); }
+
+        .feedback { display: none; border-radius: 14px; padding: 14px 16px; margin: 6px 0 14px; font-size: 14px; }
+        .feedback.show { display: block; animation: fadeIn .3s; }
+        .feedback.good { background: var(--green-light); border-left: 4px solid var(--green); color: #157A64; }
+        .feedback.warn { background: var(--orange-light); border-left: 4px solid var(--orange); color: #8a5a12; }
+        .feedback.danger { background: var(--red-light); border-left: 4px solid var(--red); color: #9C3B2A; }
+        .feedback .tip { display: block; margin-top: 6px; font-size: 13px; opacity: .9; }
+        .quiz-nav { display: flex; justify-content: space-between; gap: 12px; margin-top: 8px; }
+
+        /* ===== 报告 ===== */
+        .report-hero { background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); padding: 26px; text-align: center; margin-bottom: 18px; }
+        .score-ring-wrap { position: relative; width: 170px; height: 170px; margin: 6px auto 10px; }
+        .score-ring-wrap canvas { width: 170px; height: 170px; }
+        .score-ring-wrap .score-center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+        .score-ring-wrap .score-center b { font-size: 40px; color: var(--primary-dark); line-height: 1.1; }
+        .score-ring-wrap .score-center span { font-size: 12px; color: var(--text-light); }
+        .level-badge { display: inline-block; padding: 8px 22px; border-radius: 999px; font-size: 16px; font-weight: 800; color: #fff; margin: 8px 0; }
+        .level-badge.good { background: linear-gradient(135deg, #2FA98C, #4CC3A4); }
+        .level-badge.mid { background: linear-gradient(135deg, #F5A623, #F7B94C); }
+        .level-badge.bad { background: linear-gradient(135deg, #E5533C, #F0735C); }
+        .report-summary { font-size: 14px; color: var(--text-light); max-width: 560px; margin: 0 auto; }
+        .dim-scores { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin: 18px 0; }
+        .dim-item { background: var(--card); border-radius: 12px; padding: 14px 16px; box-shadow: var(--shadow); }
+        .dim-item .dim-name { font-size: 13px; color: var(--text-light); display: flex; justify-content: space-between; }
+        .dim-item .dim-bar { height: 8px; background: #E8EFF5; border-radius: 999px; margin-top: 8px; overflow: hidden; }
+        .dim-item .dim-bar > div { height: 100%; border-radius: 999px; background: linear-gradient(90deg, var(--primary), var(--green)); }
+        .suggest-section { background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); padding: 22px; margin-bottom: 16px; }
+        .suggest-section h3 { font-size: 17px; color: var(--primary-dark); display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+        .suggest-section .problem { display: flex; gap: 10px; background: var(--red-light); border-radius: 10px; padding: 10px 14px; font-size: 14px; color: #9C3B2A; margin-bottom: 8px; }
+        .suggest-section .solution { display: flex; gap: 10px; background: var(--green-light); border-radius: 10px; padding: 10px 14px; font-size: 14px; color: #157A64; margin-bottom: 10px; }
+        .special-tip { display: flex; gap: 12px; background: var(--orange-light); border-radius: 12px; padding: 14px 16px; margin: 14px 0; font-size: 14px; color: #8a5a12; align-items: flex-start; }
+
+        .share-card {
+            background: linear-gradient(150deg, #1B5FA8, #2E7DD1 60%, #2FA98C);
+            border-radius: 18px; color: #fff; padding: 26px 22px; margin: 18px 0;
+            position: relative; overflow: hidden; box-shadow: 0 8px 26px rgba(46,125,209,.25);
+        }
+        .share-card::before { content: ""; position: absolute; width: 190px; height: 190px; border-radius: 50%; background: rgba(255,255,255,.07); top: -70px; right: -60px; }
+        .share-card .sc-title { font-size: 18px; font-weight: 800; }
+        .share-card .sc-sub { font-size: 13px; opacity: .9; margin: 4px 0 18px; }
+        .share-card .sc-score-row { display: flex; align-items: center; gap: 16px; }
+        .share-card .sc-score { font-size: 52px; font-weight: 900; line-height: 1; }
+        .share-card .sc-level { font-size: 14px; background: rgba(255,255,255,.2); padding: 5px 14px; border-radius: 999px; }
+        .share-card .sc-tags { margin-top: 14px; display: flex; flex-wrap: wrap; gap: 8px; }
+        .share-card .sc-tags span { background: rgba(255,255,255,.16); border-radius: 999px; padding: 4px 12px; font-size: 12px; }
+        .share-card .sc-footer { margin-top: 18px; font-size: 11px; opacity: .75; border-top: 1px dashed rgba(255,255,255,.4); padding-top: 10px; }
+        .share-actions { display: flex; gap: 12px; flex-wrap: wrap; }
+
+        /* ===== AR 模式切换 ===== */
+        .ar-tabs { display: flex; gap: 8px; margin-bottom: 16px; }
+        .ar-tabs .tab {
+            flex: 1 1 0; min-width: 0; text-align: center; cursor: pointer;
+            background: var(--card); border: 2px solid var(--border); border-radius: 14px;
+            padding: 12px 10px; font-size: 14px; font-weight: 700; color: var(--text-light);
+            font-family: inherit; transition: all .2s; box-shadow: var(--shadow);
+        }
+        .ar-tabs .tab:hover { border-color: var(--green); }
+        .ar-tabs .tab.active { border-color: var(--primary); color: #fff; background: linear-gradient(135deg, var(--primary), var(--green)); box-shadow: var(--shadow-hover); }
+        .ar-panel { display: none; }
+        .ar-panel.active { display: block; animation: fadeIn .3s; }
+
+        /* ===== 演示模式区域（扫码框下方） ===== */
+        .demo-section { margin-top: 18px; }
+        .demo-toggle {
+            width: 100%; text-align: center; cursor: pointer;
+            background: var(--card); border: 2px solid var(--green); border-radius: 14px;
+            padding: 14px 12px; font-size: 15px; font-weight: 700; color: var(--primary-dark);
+            font-family: inherit; transition: all .2s; box-shadow: var(--shadow);
+            display: flex; align-items: center; justify-content: center; gap: 6px;
+        }
+        .demo-toggle:hover { border-color: var(--primary); box-shadow: var(--shadow-hover); }
+        .demo-toggle.open { background: linear-gradient(135deg, var(--primary), var(--green)); color: #fff; border-color: var(--primary); }
+        .demo-caret { font-size: 12px; transition: transform .25s; }
+        .demo-toggle.open .demo-caret { transform: rotate(180deg); }
+        .demo-body { display: none; margin-top: 14px; animation: fadeIn .3s; }
+        .demo-body.open { display: block; }
+
+        /* ===== AR 演示 ===== */
+        .ar-stage { background: #101820; border-radius: var(--radius); padding: 18px; position: relative; overflow: hidden; box-shadow: var(--shadow); }
+        .ar-viewport { position: relative; height: 240px; border-radius: 14px; overflow: hidden; background: radial-gradient(ellipse at center, #23303C 0%, #0E141B 100%); }
+        .ar-corner { position: absolute; width: 34px; height: 34px; border: 3px solid rgba(47,169,140,.85); }
+        .ar-corner.tl { top: 18px; left: 18px; border-right: none; border-bottom: none; border-radius: 8px 0 0 0; }
+        .ar-corner.tr { top: 18px; right: 18px; border-left: none; border-bottom: none; border-radius: 0 8px 0 0; }
+        .ar-corner.bl { bottom: 18px; left: 18px; border-right: none; border-top: none; border-radius: 0 0 0 8px; }
+        .ar-corner.br { bottom: 18px; right: 18px; border-left: none; border-top: none; border-radius: 0 0 8px 0; }
+        .ar-scanline { position: absolute; left: 6%; right: 6%; top: 8%; height: 3px; background: linear-gradient(90deg, transparent, #2FE6C0, transparent); box-shadow: 0 0 16px rgba(47,230,192,.8); animation: scanMove 2.4s ease-in-out infinite; }
+        @keyframes scanMove { 0%,100% { top: 8%; } 50% { top: 88%; } }
+        .ar-hint { position: absolute; bottom: 12px; left: 0; right: 0; text-align: center; color: #BFD8EE; font-size: 12.5px; opacity: .9; }
+        .ar-barcode { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); background: #fff; border-radius: 10px; padding: 14px 20px; box-shadow: 0 6px 22px rgba(0,0,0,.4); opacity: 0; transition: opacity .3s; }
+        .ar-barcode.show { opacity: 1; }
+        .ar-barcode .bc-lines { display: flex; gap: 2px; height: 46px; align-items: stretch; }
+        .ar-barcode .bc-lines i { display: block; background: #101820; }
+        .ar-barcode .bc-num { text-align: center; font-size: 12px; font-family: monospace; margin-top: 6px; color: #101820; }
+        .ar-state { text-align: center; color: #BFD8EE; font-size: 14px; padding: 8px 0 2px; min-height: 24px; }
+        .ar-stage.scanning .ar-scanline { animation-duration: 1.1s; }
+
+        /* ===== 真实扫码 ===== */
+        .cam-box { position: relative; background: #101820; border-radius: var(--radius); overflow: hidden; min-height: 280px; }
+        #camVideo { width: 100%; display: block; }
+        .cam-overlay { position: absolute; inset: 0; pointer-events: none; display: none; }
+        .cam-box.on .cam-overlay { display: block; }
+        .cam-overlay .frame { position: absolute; top: 50%; left: 50%; width: 70%; height: 38%; transform: translate(-50%, -50%); border: 2px solid rgba(47,169,140,.9); border-radius: 12px; box-shadow: 0 0 0 2000px rgba(0,0,0,.25); }
+        .cam-overlay .cline { position: absolute; top: 50%; left: 50%; width: 68%; height: 2px; transform: translate(-50%, -50%); background: linear-gradient(90deg, transparent, #2FE6C0, transparent); animation: camScan 2s linear infinite; }
+        @keyframes camScan { 0% { top: 34%; } 50% { top: 66%; } 100% { top: 34%; } }
+        .cam-controls { margin-top: 14px; display: flex; gap: 10px; flex-wrap: wrap; }
+        .cam-status { font-size: 13.5px; color: var(--text-light); margin-top: 10px; min-height: 20px; }
+        .cam-status.warn { color: var(--orange); }
+        .cam-status.err { color: var(--red); }
+        .upload-row, .manual-row { background: var(--card); border-radius: 14px; padding: 14px 16px; box-shadow: var(--shadow); margin-top: 12px; }
+        .upload-row label { font-weight: 700; color: var(--primary-dark); font-size: 14px; display: block; margin-bottom: 8px; }
+        .manual-row label { font-weight: 700; color: var(--primary-dark); font-size: 14px; display: block; margin-bottom: 8px; }
+        .manual-row .row-inline { display: flex; gap: 8px; }
+        .text-input {
+            flex: 1; border: 2px solid var(--border); border-radius: 12px; padding: 11px 14px;
+            font-size: 15px; font-family: inherit; outline: none; transition: border-color .2s; min-width: 0;
+        }
+        .text-input:focus { border-color: var(--primary); }
+        .file-input { width: 100%; padding: 8px 0; font-size: 14px; color: var(--text-light); }
+        .wx-box { background: var(--green-light); border: 1px solid var(--green); border-radius: 14px; padding: 14px 16px; margin-bottom: 14px; font-size: 13.5px; color: #157A64; }
+        .wx-box .wx-hint { margin-top: 6px; font-size: 12.5px; opacity: .85; }
+
+        /* ===== 联网查询 ===== */
+        .net-search { background: var(--card); border-radius: 14px; padding: 16px; box-shadow: var(--shadow); margin-bottom: 14px; }
+        .net-search .ns-title { font-weight: 700; color: var(--primary-dark); font-size: 15px; margin-bottom: 4px; }
+        .net-search .ns-sub { font-size: 12.5px; color: var(--text-light); margin-bottom: 10px; }
+        .net-search .row-inline { display: flex; gap: 8px; }
+        .net-tags { margin-top: 10px; display: flex; gap: 6px; flex-wrap: wrap; }
+        .net-tags .tag { font-size: 12px; background: var(--bg); border: 1px solid var(--border); border-radius: 999px; padding: 3px 10px; color: var(--primary); cursor: pointer; }
+        .net-tags .tag:hover { background: var(--green-light); border-color: var(--green); }
+        .net-loading { text-align: center; color: var(--primary); font-size: 14px; padding: 10px; display: none; }
+        .net-loading.show { display: block; }
+
+        /* ===== 药品列表 ===== */
+        .drug-picker { margin: 18px 0; }
+        .drug-picker h3 { font-size: 17px; color: var(--primary-dark); margin-bottom: 12px; }
+        .drug-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+        .drug-item {
+            background: var(--card); border-radius: 14px; padding: 14px 12px; text-align: center;
+            border: 2px solid var(--border); cursor: pointer; transition: all .2s; box-shadow: var(--shadow);
+        }
+        .drug-item:hover { border-color: var(--primary); transform: translateY(-4px); box-shadow: var(--shadow-hover); }
+        .drug-item .d-icon { font-size: 30px; }
+        .drug-item .d-name { font-size: 14px; font-weight: 700; color: var(--text); margin-top: 6px; }
+        .drug-item .d-cat { font-size: 11.5px; color: var(--text-light); margin-top: 3px; }
+        .drug-item .d-code { font-size: 10.5px; font-family: monospace; color: var(--green); margin-top: 6px; background: var(--green-light); border-radius: 6px; padding: 2px 6px; display: inline-block; }
+
+        /* ===== 药品结果 ===== */
+        .drug-result { display: none; background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow-hover); padding: 24px; margin-top: 18px; animation: fadeIn .4s; }
+        .drug-result.show { display: block; }
+        .drug-result .dr-head { display: flex; align-items: center; gap: 14px; border-bottom: 2px solid var(--border); padding-bottom: 14px; flex-wrap: wrap; }
+        .drug-result .dr-icon { font-size: 42px; background: var(--green-light); border-radius: 14px; width: 64px; height: 64px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+        .drug-result .dr-name { font-size: 21px; font-weight: 800; color: var(--primary-dark); }
+        .drug-result .dr-cat { display: inline-block; font-size: 12px; background: var(--orange-light); color: #B2740B; border-radius: 999px; padding: 3px 10px; margin-top: 4px; }
+        .src-badge { display: inline-block; font-size: 12px; font-weight: 700; border-radius: 999px; padding: 4px 12px; margin-left: 6px; }
+        .src-badge.openfda { background: var(--green-light); color: #157A64; border: 1px solid var(--green); }
+        .src-badge.local { background: var(--orange-light); color: #B2740B; border: 1px solid var(--orange); }
+        .dr-block { margin-top: 16px; }
+        .dr-block h5 { font-size: 14px; color: var(--primary); display: flex; align-items: center; gap: 6px; margin-bottom: 6px; }
+        .dr-block p { font-size: 14px; color: var(--text); background: var(--bg); border-radius: 10px; padding: 10px 14px; white-space: pre-wrap; }
+        .dr-warn { background: var(--orange-light); border: 1px dashed var(--orange); color: #8a5a12; border-radius: 12px; padding: 12px 16px; font-size: 13.5px; margin-top: 16px; }
+        .dr-disclaimer { background: var(--red-light); border-radius: 12px; padding: 12px 16px; font-size: 13px; color: #9C3B2A; margin-top: 12px; }
+        .dr-miss { background: var(--orange-light); border: 1px dashed var(--orange); border-radius: 14px; padding: 16px; margin-top: 16px; color: #8a5a12; font-size: 14px; }
+
+        /* ===== 通用 ===== */
+        .section-title { font-size: 20px; color: var(--primary-dark); font-weight: 800; margin-bottom: 14px; display: flex; align-items: center; gap: 8px; }
+        .app-footer { text-align: center; padding: 18px 16px 24px; color: var(--text-light); font-size: 12.5px; }
+
+        @media (max-width: 600px) {
+            .feature-grid, .howto .steps { grid-template-columns: 1fr; }
+            .dim-scores { grid-template-columns: 1fr; }
+            .quiz-card { padding: 20px 16px; }
+            .topnav { padding: 8px 10px; }
+            .topnav .nav-menu button { padding: 6px 10px; font-size: 13px; }
+            .wrap { padding: 16px 12px 60px; }
+            .share-actions .btn { width: 100%; justify-content: center; }
+            .manual-row .row-inline { flex-direction: column; }
+        }
+        @media (min-width: 761px) {
+            .wrap { max-width: 820px; }
+        }
+    </style>
+</head>
+<body>
+
+<!-- ================= 顶部导航 ================= -->
+<header class="topnav">
+    <button class="back-btn" id="backBtn" onclick="goBack()" aria-label="返回">←</button>
+    <div class="brand">💊 家庭药箱大检查</div>
+    <nav class="nav-menu">
+        <button data-nav="home" class="active" onclick="goHome()">🏠 首页</button>
+        <button data-nav="quiz" onclick="startQuiz()">📋 自查</button>
+        <button data-nav="ar" onclick="openAR()">🔍 识药</button>
+    </nav>
+</header>
+
+<!-- ================= 首页 ================= -->
+<section class="view active" id="view-home">
+    <div class="wrap">
+        <div class="brand">
+            <div class="brand-main">
+                <svg class="brand-icon" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                    <defs>
+                        <linearGradient id="brandGrad" x1="6" y1="8" x2="42" y2="42" gradientUnits="userSpaceOnUse">
+                            <stop stop-color="#2E7DD1"/><stop offset="1" stop-color="#2FA98C"/>
+                        </linearGradient>
+                    </defs>
+                    <rect x="7" y="15" width="34" height="27" rx="8" fill="url(#brandGrad)"/>
+                    <path d="M24 20v10M19 25h10" stroke="#fff" stroke-width="3.4" stroke-linecap="round"/>
+                    <path d="M31 12.5c0-2.4 1.9-4.3 4.3-4.3s4.3 1.9 4.3 4.3v2.6H31v-2.6z" fill="#F2B64C"/>
+                    <path d="M40.6 14h-2.1c1.1 1.7 1.8 3.8 1.8 6H42c0-3-.6-5.8-1.4-6z" fill="#E39A3C"/>
+                </svg>
+                <span class="q">“药”</span>知道·湘护安康
+            </div>
+            <div class="brand-sub">家庭用药安全数字科普 · 湖南省社会科学普及项目</div>
+        </div>
+        <div class="hero">
+            <div class="hero-icon">💊</div>
+            <h1>家庭药箱大检查</h1>
+            <p>3 分钟自查家庭药箱 · 个性化用药建议</p>
+            <div class="hero-actions">
+                <button class="btn btn-white" onclick="startQuiz()">📋 开始自查</button>
+                <button class="btn btn-primary" onclick="openAR()">🔍 扫码识药</button>
+            </div>
+        </div>
+
+        <div class="feature-grid">
+            <div class="feature-card" onclick="startQuiz()">
+                <div class="f-icon">📋</div>
+                <h4>自查问卷</h4>
+                <p>10 道题覆盖过期、储存、分类、用药习惯等维度</p>
+            </div>
+            <div class="feature-card" onclick="startQuiz()">
+                <div class="f-icon">💡</div>
+                <h4>个性化建议</h4>
+                <p>内置规则引擎打分，生成健康报告与整改清单</p>
+            </div>
+            <div class="feature-card" onclick="openAR()">
+                <div class="f-icon">📷</div>
+                <h4>扫码识药</h4>
+                <p>真实摄像头扫码 + 微信扫码 + openFDA 联网查询</p>
+            </div>
+        </div>
+
+        <div class="howto">
+            <h3>🧭 玩法说明</h3>
+            <div class="steps">
+                <div class="step"><div class="s-num">1</div><b>扫码进入</b><p>微信扫码或点击按钮进入游戏</p></div>
+                <div class="step"><div class="s-num">2</div><b>完成自查</b><p>逐题作答，每题即时反馈科普提示</p></div>
+                <div class="step"><div class="s-num">3</div><b>获取报告</b><p>药箱健康评分 + 个性化整改建议</p></div>
+            </div>
+            <div class="steps" style="grid-template-columns: repeat(2,1fr); margin-top: 12px;">
+                <div class="step"><div class="s-num">4</div><b>扫码识药</b><p>摄像头 / 微信 / 手动输入，支持 openFDA 联网查询</p></div>
+                <div class="step"><div class="s-num">5</div><b>分享科普</b><p>一键生成分享卡片，把安全知识带给家人</p></div>
+            </div>
+        </div>
+
+        <div class="disclaimer-box">
+            ⚠️ <b>科普提示：</b>本 Demo 为《家庭药箱大检查》产品方案的功能演示，药品信息来源于 openFDA 公开数据或内置演示数据，仅供参考，不构成医学诊断或治疗建议。用药请遵医嘱或咨询执业药师。
+        </div>
+
+        <button class="btn btn-primary btn-block" onclick="startQuiz()" style="margin-top: 8px;">📋 立即开始自查</button>
+    </div>
+</section>
+
+<!-- ================= 问卷页 ================= -->
+<section class="view" id="view-quiz">
+    <div class="wrap">
+        <div class="quiz-progress">
+            <div class="bar"><div id="quizBar" style="width:10%"></div></div>
+            <div class="meta"><span id="quizCount">第 1 / 10 题</span><span id="quizDim">维度：过期管理</span></div>
+        </div>
+
+        <div class="quiz-card" id="quizCard">
+            <span class="q-dim" id="qDimIcon">⏰ 过期管理</span>
+            <h3 id="qTitle">题目</h3>
+            <p class="q-sub" id="qSub"></p>
+            <div id="qOptions"></div>
+            <div class="feedback" id="qFeedback"></div>
+            <div class="quiz-nav">
+                <button class="btn btn-ghost" id="prevBtn" onclick="prevQuestion()" style="padding:10px 22px;font-size:14px;">← 上一题</button>
+                <button class="btn btn-primary" id="nextBtn" onclick="nextQuestion()" style="padding:10px 26px;font-size:14px;">下一题 →</button>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ================= 报告页 ================= -->
+<section class="view" id="view-report">
+    <div class="wrap">
+        <div class="report-hero">
+            <div class="score-ring-wrap"><canvas id="scoreRing" width="170" height="170"></canvas><div class="score-center"><b id="scoreNum">0</b><span>药箱健康评分</span></div></div>
+            <div><span class="level-badge" id="levelBadge">药箱状态</span></div>
+            <p class="report-summary" id="reportSummary"></p>
+        </div>
+
+        <h3 class="section-title">📊 分项表现</h3>
+        <div class="dim-scores" id="dimScores"></div>
+
+        <div id="specialTipBox"></div>
+
+        <h3 class="section-title">📝 个性化建议清单</h3>
+        <div id="suggestList"></div>
+
+        <h3 class="section-title">📤 分享我的药箱报告</h3>
+        <div class="share-card" id="shareCard"></div>
+        <div class="share-actions">
+            <button class="btn btn-primary" onclick="downloadShareImg()">🖼️ 下载分享图</button>
+            <button class="btn btn-ghost" onclick="copyShareText()">📋 复制分享文案</button>
+            <button class="btn btn-ghost" onclick="startQuiz()">🔄 重新测试</button>
+        </div>
+    </div>
+</section>
+
+<!-- ================= 识药页（三模式） ================= -->
+<section class="view" id="view-ar">
+    <div class="wrap">
+        <div class="https-warn" id="httpsTip">
+            🔒 <b>HTTPS 环境提示：</b>真实摄像头扫码需要 HTTPS 或 localhost 环境。当前为非 HTTPS 页面，摄像头与部分浏览器 API 可能不可用，请部署到 HTTPS 后使用（部署方式见 README.md）。
+        </div>
+
+        <div class="ar-tabs">
+            <button class="tab active" id="tab-live" onclick="showARPanel('live')">📷 真实扫码</button>
+            <button class="tab" id="tab-net" onclick="showARPanel('net')">🌐 联网查询</button>
+        </div>
+
+        <!-- 真实扫码 -->
+        <div class="ar-panel active" id="panel-live">
+            <div class="wx-box" id="wxBox">⏳ 正在检测微信环境...</div>
+
+            <div class="cam-box" id="camBox">
+                <video id="camVideo" playsinline muted></video>
+                <div class="cam-overlay"><div class="frame"></div><div class="cline"></div></div>
+            </div>
+            <div class="cam-controls">
+                <button class="btn btn-primary" id="camBtn" onclick="toggleCamera()">📷 开启摄像头</button>
+                <button class="btn btn-ghost" onclick="stopCamera()">⏹ 关闭摄像头</button>
+            </div>
+            <div class="cam-status" id="camStatus">BarcodeDetector 实时识别：支持时自动启用；不支持时请使用上传条码图片或手动输入。</div>
+
+            <div class="upload-row">
+                <label for="uploadBarcode">🖼️ 上传条码图片（降级方案 1）</label>
+                <input type="file" id="uploadBarcode" class="file-input" accept="image/*" onchange="handleUploadBarcode(event)">
+            </div>
+
+            <div class="manual-row">
+                <label>⌨️ 手动输入条码 / 药品名称（降级方案 2）</label>
+                <div class="row-inline">
+                    <input type="text" id="manualInput" class="text-input" placeholder="如：6901234567890 或 布洛芬 / ibuprofen / 00406-0350" onkeydown="if(event.key==='Enter'){queryDrug(document.getElementById('manualInput').value,'manual')}">
+                    <button class="btn btn-primary" style="padding:11px 22px;font-size:14px;" onclick="queryDrug(document.getElementById('manualInput').value,'manual')">查询</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 联网查询 -->
+        <div class="ar-panel" id="panel-net">
+            <div class="net-search">
+                <div class="ns-title">🌐 openFDA 公开数据库查询</div>
+                <div class="ns-sub">优先调用 openFDA drug/label 与 drug/ndc 接口（无需 API Key），按药品名或 NDC 码查询；未命中或网络失败时自动回退内置演示药品库。</div>
+                <div class="row-inline">
+                    <input type="text" id="netInput" class="text-input" placeholder="输入药品名（中文/英文）或 NDC 码，如 ibuprofen / 布洛芬 / 00406-0350" onkeydown="if(event.key==='Enter'){doNetQuery()}">
+                    <button class="btn btn-primary" style="padding:11px 22px;font-size:14px;" onclick="doNetQuery()">联网查询</button>
+                </div>
+                <div class="net-tags">
+                    <span class="tag" onclick="doNetQueryWith('ibuprofen')">ibuprofen</span>
+                    <span class="tag" onclick="doNetQueryWith('amoxicillin')">amoxicillin</span>
+                    <span class="tag" onclick="doNetQueryWith('loratadine')">loratadine</span>
+                    <span class="tag" onclick="doNetQueryWith('ascorbic acid')">ascorbic acid</span>
+                    <span class="tag" onclick="doNetQueryWith('布洛芬')">布洛芬</span>
+                    <span class="tag" onclick="doNetQueryWith('阿莫西林')">阿莫西林</span>
+                </div>
+            </div>
+            <div class="net-loading" id="netLoading">🔍 正在查询 openFDA ...</div>
+            <div id="netResult"></div>
+        </div>
+
+        <!-- 演示模式（扫码框下方新增区域） -->
+        <div class="demo-section">
+            <button class="demo-toggle" id="demoToggle" onclick="toggleDemoSection()">📷 演示模式 · 模拟扫码 <span class="demo-caret">▼</span></button>
+            <div class="demo-body" id="demoBody">
+                <div class="ar-stage" id="arStage">
+                    <div class="ar-viewport">
+                        <div class="ar-corner tl"></div><div class="ar-corner tr"></div><div class="ar-corner bl"></div><div class="ar-corner br"></div>
+                        <div class="ar-scanline"></div>
+                        <div class="ar-barcode" id="arBarcode"></div>
+                        <div class="ar-hint">模拟摄像头 · 点击下方药品卡片模拟扫描</div>
+                    </div>
+                    <div class="ar-state" id="arState">🎯 模拟摄像头就绪，请选择要扫描的药品</div>
+                </div>
+
+                <div class="drug-picker">
+                    <h3>💊 示例药品（点击进行模拟扫描）</h3>
+                    <div class="drug-grid" id="drugGrid"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 全局药品结果卡片 -->
+        <div class="drug-result" id="drugResult"></div>
+
+        <div class="disclaimer-box" style="margin-top: 18px;">
+            ⚠️ <b>免责声明：</b>药品信息来自 openFDA 公开数据或内置演示数据，仅供参考，不构成医学诊断或治疗建议，用药请遵医嘱。
+        </div>
+    </div>
+</section>
+
+<footer class="app-footer">家庭药箱大检查 · H5互动小游戏功能演示 ｜ 真实扫码 + openFDA 联网版 ｜ 科普看得见 · 摸得着 · 用得上</footer>
+
+<script>
+/* ============================================================
+   家庭药箱大检查 · 功能 Demo v2
+   模块：自查规则引擎 / 评分报告 / 分享卡片 / 演示扫码
+         / BarcodeDetector 真实摄像头扫码 / 微信 JS-SDK 扫码
+         / openFDA 联网查询与回退
+============================================================ */
+
+/* ---------- 微信 JS-SDK 全局配置（部署时在下方填入后端生成的签名） ---------- */
+var WECHAT_CONFIG = {
+    appId: "",          // 公众号 appId，如 wx1234567890abcdef
+    timestamp: "",      // 后端签名接口生成的 10 位时间戳（秒）
+    nonceStr: "",       // 后端生成的随机字符串
+    signature: ""       // 后端用 jsapi_ticket 生成的 sha1 签名
+};
+var WX_JS_SRC = "https://res.wx.qq.com/open/js/jweixin-1.6.0.js";
+
+/* ---------- 内置演示药品库（含 openFDA 英文映射） ---------- */
+var ENGLISH_MAP = {
+    "布洛芬": "ibuprofen",
+    "阿莫西林": "amoxicillin",
+    "维生素c": "ascorbic acid",
+    "维生素c片": "ascorbic acid",
+    "氯雷他定": "loratadine",
+    "蒙脱石散": "diosmectite"
+};
+
+var DRUGS = [
+    {
+        code: "6901234567890", icon: "💊", name: "布洛芬缓释胶囊", cat: "解热镇痛药（OTC）", match: "国药准字H10900089", openfda: "ibuprofen",
+        effect: "非甾体抗炎药，具有解热、镇痛作用，用于缓解轻至中度疼痛（头痛、牙痛、痛经、关节痛）及普通感冒引起的发热。",
+        usage: "成人：一次 1 粒（0.3g），一日 2 次（早晚各一次），饭后服用；缓释胶囊应整粒吞服，不可掰开或咀嚼。",
+        warn: "对阿司匹林过敏者禁用；孕妇及哺乳期慎用；不可与其它含对乙酰氨基酚的感冒药同时服用；连续使用不得超过 3-5 天。",
+        store: "密封，置阴凉干燥处（≤25℃），避光保存。",
+        exp: "开封后注意防潮，有效期以包装为准；片剂变软、变色、有异味应立即停用。"
+    },
+    {
+        code: "6901234567891", icon: "🌿", name: "感冒灵颗粒", cat: "感冒用药（OTC）", match: "国药准字Z44021940", openfda: "",
+        effect: "解热镇痛，缓解普通感冒及流行性感冒引起的头痛、发热、鼻塞、流涕、咽痛等症状。",
+        usage: "开水冲服，一次 10 克（1 袋），一日 3 次；儿童酌减或在医师指导下使用。",
+        warn: "含对乙酰氨基酚与马来酸氯苯那敏，服药期间不得驾驶或从事高空作业；不得与其它含对乙酰氨基酚的药物同服；高血压、心脏病患者慎用。",
+        store: "密封，防潮，置阴凉干燥处。",
+        exp: "颗粒剂易吸潮，开封后注意密封；结块、变色的颗粒请勿使用。"
+    },
+    {
+        code: "6901234567892", icon: "🧫", name: "阿莫西林胶囊", cat: "抗生素（Rx 处方药）", match: "国药准字H20003263", openfda: "amoxicillin",
+        effect: "广谱青霉素类抗生素，用于敏感菌所致的呼吸道、泌尿道、皮肤软组织感染等。",
+        usage: "成人一次 0.5g，每 6-8 小时 1 次；具体剂量与疗程须遵医嘱，不可自行增减或停药。",
+        warn: "使用前必须确认无青霉素过敏史；对青霉素过敏者禁用；必须按医嘱完成疗程，不可随意停药以免耐药。",
+        store: "密封，置阴凉干燥处（≤20℃），避光。",
+        exp: "胶囊吸潮易软化，注意防潮；超过有效期或颜色异常一律停用。"
+    },
+    {
+        code: "6901234567893", icon: "🍵", name: "藿香正气水", cat: "解暑化湿（OTC）", match: "国药准字Z41020896", openfda: "",
+        effect: "解表化湿、理气和中，用于外感风寒、内伤湿滞引起的脘腹胀痛、呕吐泄泻，以及暑湿感冒、中暑初期。",
+        usage: "一次 5-10 毫升，一日 2 次，用时摇匀；本品含酒精，服后不宜驾驶及高空作业。",
+        warn: "孕妇忌服；含酒精，不宜与头孢类抗生素同服（可致双硫仑样反应）；儿童、酒精过敏者慎用。",
+        store: "密封，置阴凉干燥处，防冻、防潮。",
+        exp: "口服液体制剂开封后建议 30 天内用完；出现浑浊、沉淀、异味请勿服用。"
+    },
+    {
+        code: "6901234567894", icon: "🍊", name: "维生素C片", cat: "维生素补充（OTC）", match: "国药准字H20058834", openfda: "ascorbic acid",
+        effect: "补充维生素 C，用于预防和治疗维生素 C 缺乏症，辅助增强机体抵抗力。",
+        usage: "成人一次 1 片（100mg），一日 1-3 次；儿童酌减。长期大剂量服用需咨询医师。",
+        warn: "肾功能不全者、尿路结石患者慎用；长期大量服用（每日超过 1g）可能引起结石及停药后坏血病。",
+        store: "密封，避光，置阴凉干燥处保存。",
+        exp: "片剂颜色变深黄提示氧化失效；注意防潮，开封后 6 个月内使用完毕。"
+    },
+    {
+        code: "6901234567895", icon: "🩹", name: "创可贴（苯扎氯铵贴）", cat: "外用敷料（OTC）", match: "国械注准20192640129", openfda: "",
+        effect: "用于小创伤、擦伤、割伤等浅表伤口的应急覆盖，保护伤口、防止污染。",
+        usage: "清洁伤口并干燥后，撕去保护层贴于患处；每日更换 1-2 次，伤口渗液多时及时更换。",
+        warn: "伤口较深、出血不止、异物残留、感染化脓时请立即就医，不可仅用创可贴处理；对胶布过敏者慎用。",
+        store: "密封，置阴凉干燥处，避免受潮。",
+        exp: "灭菌产品开封后注意保持无菌包装完整；包装破损或超过有效期禁用。"
+    },
+    {
+        code: "6901234567896", icon: "🩸", name: "云南白药气雾剂", cat: "跌打损伤外用（OTC）", match: "国药准字Z53021691", openfda: "",
+        effect: "活血散瘀、消肿止痛，用于跌打损伤、瘀血肿痛、肌肉酸痛及风湿疼痛。",
+        usage: "外用，喷于伤患处，一日 3-5 次；使用前先摇匀，距皮肤约 10-15 厘米喷射。",
+        warn: "皮肤破损处禁用；孕妇禁用；对酒精及本品成分过敏者禁用；本品含酒精，远离火源。",
+        store: "密封，置阴凉处（≤30℃），避光，严禁近火。",
+        exp: "气雾剂为易燃品，存放远离热源；压力罐体变形或泄漏即停用。"
+    },
+    {
+        code: "6901234567897", icon: "🥛", name: "蒙脱石散", cat: "止泻药（OTC）", match: "国药准字H20000690", openfda: "diosmectite",
+        effect: "吸附肠道毒素与病菌，保护肠黏膜，用于成人及儿童急、慢性腹泻。",
+        usage: "一次 1 袋（3g），一日 3 次，倒入 50ml 温水中搅匀后服用；急性腹泻首剂可加倍。",
+        warn: "治疗急性腹泻同时应补液以防脱水；与其它药物同服需间隔 1-2 小时，以免影响吸收；便秘患者慎用。",
+        store: "密封，置阴凉干燥处保存。",
+        exp: "散剂开封后注意防潮；结块、受潮发霉请勿使用，冲调后应立即服用。"
+    },
+    {
+        code: "6901234567898", icon: "🤧", name: "氯雷他定片", cat: "抗过敏药（OTC）", match: "国药准字H20041015", openfda: "loratadine",
+        effect: "抗组胺药，用于缓解过敏性鼻炎相关症状及皮肤瘙痒等过敏性皮肤病。",
+        usage: "成人及 12 岁以上儿童：一次 1 片（10mg），一日 1 次；2-12 岁儿童剂量遵医嘱。",
+        warn: "严重肝功能不全者禁用；服用期间如出现嗜睡、头晕请避免驾驶；孕妇、哺乳期妇女慎用。",
+        store: "密封，置阴凉干燥处，避光保存。",
+        exp: "注意有效期；片剂出现潮解、变色请停用，开封后 6 个月内使用完毕。"
+    },
+    {
+        code: "6901234567899", icon: "🍡", name: "健胃消食片", cat: "助消化药（OTC）", match: "国药准字Z20013231", openfda: "",
+        effect: "健胃消食，用于脾胃虚弱所致的食积、消化不良、脘腹胀满。",
+        usage: "口服，一次 3 片，一日 3 次；儿童酌减或遵医嘱，饭前或饭中服用。",
+        warn: "孕妇慎用；胃溃疡、消化道出血者慎用；连续服用 1 周症状未缓解应就医。",
+        store: "密封，置阴凉干燥处，防潮。",
+        exp: "片剂吸潮易变软，开封后注意密封；超过有效期请勿服用。"
+    }
+];
+
+/* ---------- 状态 ---------- */
+var viewStack = ["home"];
+var quizIndex = 0;
+var quizAnswers = [];
+var reportData = null;
+var camStream = null;
+var camTimer = null;
+var camDetector = null;
+var currentARPanel = "live";
+
+/* ========== 视图切换 ========== */
+function showView(id) {
+    document.querySelectorAll(".view").forEach(function (v) { v.classList.remove("active"); });
+    document.getElementById("view-" + id).classList.add("active");
+    document.querySelectorAll(".nav-menu button").forEach(function (b) {
+        b.classList.toggle("active", b.getAttribute("data-nav") === id);
+    });
+    window.scrollTo({ top: 0, behavior: "smooth" });
+    if (id !== "home" && viewStack[viewStack.length - 1] !== id) viewStack.push(id);
+}
+function goHome() { stopCamera(); viewStack = ["home"]; showView("home"); }
+function goBack() {
+    if (viewStack.length > 1) { viewStack.pop(); showView(viewStack[viewStack.length - 1]); }
+    else showView("home");
+}
+function startQuiz() {
+    quizIndex = 0; quizAnswers = [];
+    renderQuestion(); showView("quiz");
+}
+function openAR() {
+    renderDrugGrid(); hideDrugResult();
+    document.getElementById("arState").textContent = "🎯 模拟摄像头就绪，请选择要扫描的药品";
+    showARPanel(currentARPanel);
+    showView("ar");
+}
+
+/* ========== AR 面板切换 ========== */
+function showARPanel(name) {
+    currentARPanel = name;
+    ["live", "net"].forEach(function (n) {
+        document.getElementById("panel-" + n).classList.toggle("active", n === name);
+        document.getElementById("tab-" + n).classList.toggle("active", n === name);
+    });
+    if (name !== "live") stopCamera();
+    hideDrugResult();
+}
+/* 演示模式区域开关（扫码框下方入口按钮控制） */
+function toggleDemoSection() {
+    var body = document.getElementById("demoBody");
+    var btn = document.getElementById("demoToggle");
+    var open = body.classList.toggle("open");
+    btn.classList.toggle("open", open);
+    if (open) {
+        document.getElementById("arState").textContent = "🎯 模拟摄像头就绪，请选择要扫描的药品";
+        hideDrugResult();
+    }
+}
+
+/* ========== 问卷（保留原功能） ========== */
+var QUESTIONS = [
+    {
+        id: 1, dim: "过期管理", icon: "⏰",
+        title: "你多久检查一次药箱里的药品有效期？",
+        sub: "过期药可能失效甚至变质，定期检查非常重要。",
+        options: [
+            { text: "每 3 个月定期检查", score: 10, fb: "太棒了！定期检查是药箱健康的第一道防线。", tip: "把检查日设为手机提醒，养成习惯～", cls: "good" },
+            { text: "半年以上才检查一次", score: 5, fb: "偶尔检查也不错，但药效会随时间变化哦。", tip: "试试每季度初设一个'药箱检查日'吧！", cls: "warn", problem: "药品效期检查频率过低", solution: "建议每季度初固定检查一次，设手机提醒；发现过期药立即按垃圾分类丢弃。" },
+            { text: "基本从不检查", score: 0, fb: "小心！过期药可能失效或产生变质风险，误服非常危险！", tip: "从今天起给药品贴上有效期标签吧～", cls: "danger", problem: "从不检查药品有效期", solution: "立即为药箱做一次全面效期盘点，标记过期药并清理；之后每季度复查。" }
+        ]
+    },
+    {
+        id: 2, dim: "储存环境", icon: "🌡️",
+        title: "家庭药品一般存放在什么环境？",
+        sub: "大多数药品需要阴凉、干燥、避光存放。",
+        options: [
+            { text: "阴凉干燥避光的专用药箱", score: 10, fb: "非常标准！阴凉干燥避光是药品储存的黄金法则。", tip: "注意温度超过 25℃ 时要特别留意说明书要求～", cls: "good" },
+            { text: "客厅抽屉，环境尚可", score: 5, fb: "可以接受，但抽屉需要保持干燥并避光。", tip: "在抽屉里放一包干燥剂会更稳妥哦～", cls: "warn", problem: "药品存放环境不够稳定", solution: "将药品移至阴凉干燥处，避免阳光直射；建议配备带隔层的专用药箱，抽屉内可放食品级干燥剂。" },
+            { text: "卫生间 / 厨房等潮湿高温处", score: 0, fb: "危险！潮湿和高温会加速药品失效，甚至引起霉变！", tip: "赶紧把药箱从卫生间搬出来吧！", cls: "danger", problem: "药品存放于潮湿高温环境", solution: "立即将药品转移至阴凉干燥避光处；潮湿环境极易使胶囊、冲剂受潮结块，栓剂软化变形。" }
+        ]
+    },
+    {
+        id: 3, dim: "分类存放", icon: "🗂️",
+        title: "药品是否按口服 / 外用 / 急救分类存放？",
+        sub: "分类存放可防止误服、便于急用时快速找到。",
+        options: [
+            { text: "分类清晰，有标签", score: 10, fb: "专业级整理！分类存放是最安全的药箱管理方式。", tip: "外用药贴上醒目标签，与口服药分开放～", cls: "good" },
+            { text: "大致分开，没有标签", score: 5, fb: "有分类意识，再加点标签就更完美了。", tip: "用不同颜色盒子区分口服和外用药吧！", cls: "warn", problem: "药品分类不够明确", solution: "将口服药与外用药、急救药分开存放，并用不同颜色盒子和醒目标签区分，降低误服风险。" },
+            { text: "所有药品混在一起", score: 0, fb: "要重视！口服外用混放是家庭用药事故的高发原因！", tip: "今晚就动手分一分吧！", cls: "danger", problem: "药品混放无分类", solution: "立即按口服 / 外用 / 急救三大类分拣；外用药贴警示标签单独存放，急救药放在最易取位置。" }
+        ]
+    },
+    {
+        id: 4, dim: "过期管理", icon: "🚮",
+        title: "发现过期药品时，你会怎么处理？",
+        sub: "过期药品应立即停用并妥善处置。",
+        options: [
+            { text: "立即丢弃，从不使用", score: 10, fb: "完全正确！过期药不能用，安全第一！", tip: "过期药请按有害垃圾分类投放～", cls: "good" },
+            { text: "偶尔觉得浪费还会使用", score: 2, fb: "千万不要！过期药效下降，变质后可能有害！", tip: "健康比'浪费'重要得多，果断丢弃吧！", cls: "danger", problem: "存在使用过期药的风险", solution: "建立'过期即弃'原则：任何过期药品立即停用并处理；不确定效期的药品宁可不用也不要冒险。" },
+            { text: "经常使用", score: 0, fb: "风险极高！过期药品必须坚决停用！", tip: "请立刻检查药箱，把所有过期药清理掉！", cls: "danger", problem: "经常使用过期药品", solution: "立即全量清理过期药品并列入有害垃圾；之后每次用药前核对效期，养成先看日期再用药的习惯。" }
+        ]
+    },
+    {
+        id: 5, dim: "用药习惯", icon: "📖",
+        title: "服药前是否阅读药品说明书？",
+        sub: "说明书包含用法用量、禁忌与注意事项。",
+        options: [
+            { text: "每次都仔细阅读", score: 10, fb: "非常好的习惯！说明书是安全用药的'第一老师'。", tip: "重点看【用法用量】【禁忌】【注意事项】三节～", cls: "good" },
+            { text: "偶尔看", score: 5, fb: "不错，但说明书每次用药都值得读一读。", tip: "特别是换新药时，一定要先读说明书～", cls: "warn", problem: "用药前未养成阅读说明书习惯", solution: "每次服药前通读说明书的关键栏目：用法用量、禁忌、注意事项；新药第一次使用务必完整阅读。" },
+            { text: "从不看，凭经验用药", score: 0, fb: "有风险！同样的症状病因可能不同，凭经验易出错！", tip: "服药前花 1 分钟读说明书，安全多一分～", cls: "danger", problem: "凭经验用药不看说明书", solution: "改变凭经验用药习惯：每次用药先核对说明书，尤其注意禁忌与药物相互作用；不确定时咨询药师。" }
+        ]
+    },
+    {
+        id: 6, dim: "备药习惯", icon: "🧰",
+        title: "家中常备药是否基本齐全？",
+        sub: "建议备齐退烧镇痛、感冒、肠胃、外伤四大类。",
+        options: [
+            { text: "四大类都很齐全", score: 10, fb: "满分！常备药四大类齐全，家有'小药房'很安心！", tip: "记得定期补充耗材，如创可贴、消毒棉签～", cls: "good" },
+            { text: "有一些，但不够全", score: 6, fb: "基本可用，建议补齐常用类别。", tip: "可对照清单补充：退烧、感冒、肠胃、外伤～", cls: "warn", problem: "常备药品类不够齐全", solution: "对照'退烧镇痛 / 感冒 / 肠胃 / 外伤'四类清单补齐常备药，注意按说明书要求储存，数量不必多但要有效期内。" },
+            { text: "几乎没有备药", score: 0, fb: "家里最好备一些基础药，应急时很关键！", tip: "先从退烧药和创可贴开始备起吧～", cls: "warn", problem: "家庭常备药缺失", solution: "为家庭建立最小备药清单：退烧镇痛药、感冒药、肠胃药、外伤用品；特殊人群家庭按需增加儿童/慢病药品。" }
+        ]
+    },
+    {
+        id: 7, dim: "特殊人群", icon: "👨‍👩‍👧",
+        title: "家中有儿童 / 老人 / 孕妇 / 慢性病患者吗？",
+        sub: "特殊人群用药需要更谨慎的管理方式。",
+        options: [
+            { text: "有，且药品单独存放并有用药记录", score: 10, fb: "很专业的家庭药箱管理！特殊人群单独管理非常正确。", tip: "儿童药和成人药一定要分开放～", cls: "good" },
+            { text: "有，但没有单独管理", score: 4, fb: "需要改进！特殊人群用药风险更高，务必单独管理！", tip: "给儿童药/慢病药单独设一个专属药盒吧！", cls: "danger", problem: "特殊人群药品未单独管理", solution: "将儿童 / 老人 / 慢病患者的药品单独存放、专人管理并做好服药记录，防止误服、漏服、重复服药。" },
+            { text: "没有", score: 8, fb: "家中无特殊人群，风险较低。", tip: "未来若家庭结构变化，记得启用特殊人群管理～", cls: "good" }
+        ]
+    },
+    {
+        id: 8, dim: "用药记录", icon: "📝",
+        title: "家中多人用药时，是否记录用药情况防止重复 / 冲突用药？",
+        sub: "同时服用多种药物可能发生相互作用。",
+        options: [
+            { text: "有书面 / 电子用药记录", score: 10, fb: "非常专业！用药记录是防止重复用药的利器。", tip: "记录里加上'用药时间'和'剂量'更完整～", cls: "good" },
+            { text: "凭记忆，没有记录", score: 5, fb: "凭记忆容易出错，尤其是家里人多药多时。", tip: "准备一张用药记录表贴在药箱上吧！", cls: "warn", problem: "用药情况依赖记忆无记录", solution: "建立简单用药记录表（日期 / 药品 / 剂量 / 时间），贴于药箱内侧；多人用药时逐一登记，避免重复或冲突用药。" },
+            { text: "没有记录也没有沟通", score: 0, fb: "风险较高！多人混用药品最容易重复用药！", tip: "今天就开始记录吧，5 分钟就能养成习惯～", cls: "danger", problem: "多人用药无记录且无沟通", solution: "立即为家庭成员建立用药登记机制；重点关注同一症状是否多人同时服药、是否重复服用含相同成分的药品。" }
+        ]
+    },
+    {
+        id: 9, dim: "拆零管理", icon: "✂️",
+        title: "拆开包装未用完的药品，会标注开封日期吗？",
+        sub: "开封后药品保质期会缩短，标注日期便于追踪。",
+        options: [
+            { text: "标注开封日期并防潮保存", score: 10, fb: "非常细致！标注开封日期是药师级的专业习惯。", tip: "开封后的药品一般不宜超过 6 个月使用～", cls: "good" },
+            { text: "有时标注", score: 5, fb: "不错的意识，建议每次开封都标注。", tip: "在包装上写日期，用马克笔一写就好～", cls: "warn", problem: "拆零药品开封日期标注不完整", solution: "每次拆封药品时在包装上写明开封日期；开封后药品（尤其是液体剂、眼药水）应按说明书要求缩短使用期限。" },
+            { text: "从不标注", score: 0, fb: "建议养成习惯！拆零药品容易忘记是否过期。", tip: "马克笔 + 药箱 = 安全用药好搭档～", cls: "warn", problem: "拆零药品无开封日期管理", solution: "为拆零药品建立开封日期标签制度；对已经无法判断开封时间的药品建议直接淘汰更换。" }
+        ]
+    },
+    {
+        id: 10, dim: "急救意识", icon: "🆘",
+        title: "是否了解家中药品的基本用途与急救常识？",
+        sub: "如烫伤处理、过敏应急等基础急救知识。",
+        options: [
+            { text: "了解基本急救常识", score: 10, fb: "太棒了！懂急救常识关键时刻能帮大忙！", tip: "建议每年更新一次急救知识～", cls: "good" },
+            { text: "略知一二", score: 6, fb: "有一定基础，建议系统学习一下。", tip: "记住：烫伤先冲凉水，不要涂牙膏！", cls: "warn", problem: "急救常识掌握不全面", solution: "学习基础家庭急救常识：烫伤先冷水冲 15 分钟、过敏应急处理、误服处理流程；将急救电话与就近医院信息贴在药箱上。" },
+            { text: "基本不了解", score: 0, fb: "建议花点时间学习，关键时刻能救命！", tip: "先从烫伤、割伤、误服三个场景学起～", cls: "danger", problem: "缺乏基本急救常识", solution: "安排时间学习家庭急救基础（烫伤 / 割伤 / 误服 / 过敏四个场景），可参加社区急救培训；在药箱内放置简明急救卡。" }
+        ]
+    }
+];
+
+function renderQuestion() {
+    var q = QUESTIONS[quizIndex];
+    var total = QUESTIONS.length;
+    document.getElementById("quizBar").style.width = ((quizIndex + 1) / total * 100) + "%";
+    document.getElementById("quizCount").textContent = "第 " + (quizIndex + 1) + " / " + total + " 题";
+    document.getElementById("quizDim").textContent = "维度：" + q.dim;
+    document.getElementById("qDimIcon").textContent = q.icon + " " + q.dim;
+    document.getElementById("qTitle").textContent = (quizIndex + 1) + ". " + q.title;
+    document.getElementById("qSub").textContent = q.sub;
+    document.getElementById("prevBtn").style.visibility = quizIndex === 0 ? "hidden" : "visible";
+    var box = document.getElementById("qOptions");
+    box.innerHTML = "";
+    q.options.forEach(function (opt, i) {
+        var btn = document.createElement("button");
+        btn.className = "option";
+        btn.innerHTML = '<span class="o-mark"></span><span>' + opt.text + '</span>';
+        btn.onclick = function () { chooseOption(i); };
+        box.appendChild(btn);
+    });
+    var fb = document.getElementById("qFeedback");
+    fb.className = "feedback";
+    fb.innerHTML = "";
+    document.getElementById("nextBtn").textContent = quizIndex === total - 1 ? "查看报告 🎉" : "下一题 →";
+    var prev = quizAnswers[quizIndex];
+    if (prev) {
+        var opts = box.children;
+        if (opts[prev.optionIdx]) {
+            opts[prev.optionIdx].classList.add("selected");
+            opts[prev.optionIdx].querySelector(".o-mark").textContent = "✓";
+        }
+        showFeedback(prev);
+    }
+}
+function chooseOption(idx) {
+    var q = QUESTIONS[quizIndex];
+    var opt = q.options[idx];
+    var prev = quizAnswers[quizIndex];
+    if (prev && prev.optionIdx === idx) return;
+    quizAnswers[quizIndex] = {
+        qid: q.id, optionIdx: idx, score: opt.score, dim: q.dim, icon: q.icon,
+        title: q.title, text: opt.text,
+        problem: opt.problem || "", solution: opt.solution || ""
+    };
+    var opts = document.getElementById("qOptions").children;
+    for (var i = 0; i < opts.length; i++) {
+        opts[i].classList.remove("selected");
+        opts[i].querySelector(".o-mark").textContent = "";
+    }
+    opts[idx].classList.add("selected");
+    opts[idx].querySelector(".o-mark").textContent = "✓";
+    showFeedback(quizAnswers[quizIndex]);
+}
+function showFeedback(ans) {
+    var fb = document.getElementById("qFeedback");
+    var q = QUESTIONS[quizIndex];
+    var opt = q.options[ans.optionIdx];
+    fb.className = "feedback show " + opt.cls;
+    fb.innerHTML = '<b>' + opt.fb + '</b><span class="tip">💡 ' + opt.tip + '</span>';
+}
+function prevQuestion() {
+    if (quizIndex > 0) { quizIndex--; renderQuestion(); window.scrollTo({ top: 0, behavior: "smooth" }); }
+}
+function nextQuestion() {
+    if (!quizAnswers[quizIndex]) { alert("请先选择本题答案哦～"); return; }
+    if (quizIndex < QUESTIONS.length - 1) { quizIndex++; renderQuestion(); window.scrollTo({ top: 0, behavior: "smooth" }); }
+    else { buildReport(); showView("report"); }
+}
+
+/* ========== 评分引擎（保留原功能） ========== */
+function buildReport() {
+    var totalScore = 0;
+    var issues = [];
+    var specialNeeds = false, specialManaged = false;
+    quizAnswers.forEach(function (ans) {
+        totalScore += ans.score;
+        if (ans.problem) {
+            var dup = issues.some(function (x) { return x.problem === ans.problem; });
+            if (!dup) issues.push({ dim: ans.dim, icon: ans.icon, problem: ans.problem, solution: ans.solution });
+        }
+        if (ans.qid === 7) { specialNeeds = ans.optionIdx === 0 || ans.optionIdx === 1; specialManaged = ans.optionIdx === 0; }
+    });
+    totalScore = Math.max(0, Math.min(100, totalScore));
+    var level = totalScore >= 85 ? { key: "good", name: "药箱状态：健康", summary: "你的家庭药箱管理非常棒！请继续保持定期检查的习惯，让安全用药成为家庭日常。" }
+        : totalScore >= 60 ? { key: "mid", name: "药箱状态：需要改进", summary: "你的药箱管理有一定基础，但仍存在可优化项。参考下方建议清单逐项改善，药箱会更安全。" }
+        : { key: "bad", name: "药箱状态：高风险", summary: "你的家庭药箱存在较多安全隐患！请务必按下方建议立即整改，必要时请药师协助全面整理。" };
+    reportData = { totalScore: totalScore, level: level, issues: issues, specialNeeds: specialNeeds, specialManaged: specialManaged };
+    renderReport();
+}
+function renderReport() {
+    var d = reportData;
+    animateScore(d.totalScore);
+    var badge = document.getElementById("levelBadge");
+    badge.className = "level-badge " + d.level.key;
+    badge.textContent = d.level.name;
+    document.getElementById("reportSummary").textContent = d.level.summary;
+    var dimMap = {};
+    quizAnswers.forEach(function (a) {
+        if (!dimMap[a.dim]) dimMap[a.dim] = { dim: a.dim, icon: a.icon, sum: 0, count: 0 };
+        dimMap[a.dim].sum += a.score; dimMap[a.dim].count++;
+    });
+    var dimBox = document.getElementById("dimScores");
+    dimBox.innerHTML = "";
+    Object.keys(dimMap).forEach(function (key) {
+        var it = dimMap[key];
+        var pct = Math.round(it.sum / (it.count * 10) * 100);
+        var el = document.createElement("div");
+        el.className = "dim-item";
+        el.innerHTML = '<div class="dim-name"><span>' + it.icon + ' ' + it.dim + '</span><b>' + pct + '分</b></div><div class="dim-bar"><div style="width:' + pct + '%"></div></div>';
+        dimBox.appendChild(el);
+    });
+    var stBox = document.getElementById("specialTipBox");
+    stBox.innerHTML = "";
+    if (d.specialNeeds && !d.specialManaged) {
+        stBox.innerHTML = '<div class="special-tip"><span style="font-size:22px;">👨‍👩‍👧</span><div><b>特殊人群用药警示：</b>家中有儿童 / 老人 / 孕妇或慢性病患者，但药品未单独管理。请立即将特殊人群药品单独存放，避免误服与重复用药。特殊人群用药须格外谨慎，请遵医嘱。</div></div>';
+    } else if (d.specialNeeds && d.specialManaged) {
+        stBox.innerHTML = '<div class="special-tip"><span style="font-size:22px;">✅</span><div><b>特殊人群管理良好：</b>家中特殊人群药品已单独管理。请继续保持用药记录，定期复核剂量与效期。</div></div>';
+    } else {
+        stBox.innerHTML = '<div class="special-tip"><span style="font-size:22px;">ℹ️</span><div><b>温馨提示：</b>家中暂无特殊人群，用药风险较低。若未来家庭结构变化，请启用特殊人群药品单独管理。</div></div>';
+    }
+    var list = document.getElementById("suggestList");
+    list.innerHTML = "";
+    if (d.issues.length === 0) {
+        list.innerHTML = '<div class="suggest-section"><h3>🎉 无待整改项</h3><p style="color:var(--text-light);">你的药箱管理各项表现优秀，继续保持！建议每季度复查一次。</p></div>';
+    } else {
+        var groups = {};
+        d.issues.forEach(function (it) {
+            if (!groups[it.dim]) groups[it.dim] = { icon: it.icon, items: [] };
+            groups[it.dim].items.push(it);
+        });
+        Object.keys(groups).forEach(function (key) {
+            var g = groups[key];
+            var el = document.createElement("div");
+            el.className = "suggest-section";
+            var html = '<h3>' + g.icon + ' ' + key + '</h3>';
+            g.items.forEach(function (it) {
+                html += '<div class="problem">⚠️ <span><b>问题：</b>' + it.problem + '</span></div>';
+                html += '<div class="solution">✅ <span><b>整改建议：</b>' + it.solution + '</span></div>';
+            });
+            el.innerHTML = html;
+            list.appendChild(el);
+        });
+    }
+    renderShareCard(d);
+}
+function animateScore(target) {
+    var canvas = document.getElementById("scoreRing");
+    var ctx = canvas.getContext("2d");
+    var t0 = null;
+    function step(ts) {
+        if (!t0) t0 = ts;
+        var p = Math.min(1, (ts - t0) / 1000);
+        var val = Math.round(target * (p * (2 - p)));
+        drawRing(canvas, ctx, val, target);
+        document.getElementById("scoreNum").textContent = val;
+        if (p < 1) requestAnimationFrame(step);
+    }
+    requestAnimationFrame(step);
+}
+function drawRing(canvas, ctx, val, target) {
+    ctx.clearRect(0, 0, 170, 170);
+    var cx = 85, cy = 85, r = 70;
+    ctx.lineWidth = 14; ctx.lineCap = "round";
+    ctx.strokeStyle = "#E8EFF5";
+    ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.stroke();
+    var color = target >= 85 ? "#2FA98C" : target >= 60 ? "#F5A623" : "#E5533C";
+    ctx.strokeStyle = color;
+    ctx.beginPath(); ctx.arc(cx, cy, r, -Math.PI / 2, -Math.PI / 2 + (Math.PI * 2 * val / 100)); ctx.stroke();
+}
+function renderShareCard(d) {
+    var card = document.getElementById("shareCard");
+    var tags = "";
+    var tagArr = ["家庭药箱大检查", d.level.name, "评分 " + d.totalScore + " 分", "扫码自查 · 识药"];
+    tagArr.forEach(function (t) { tags += '<span>' + t + '</span>'; });
+    var issueCount = d.issues.length;
+    var issueText = issueCount === 0 ? "全部维度表现优秀，无待整改项 🎉" : "发现 " + issueCount + " 项待整改建议，请按报告清单逐项改善";
+    card.innerHTML =
+        '<div class="sc-title">💊 家庭药箱大检查</div>' +
+        '<div class="sc-sub">我的家庭药箱健康报告</div>' +
+        '<div class="sc-score-row"><div class="sc-score">' + d.totalScore + '</div><div><div class="sc-level">' + d.level.name + '</div><div style="font-size:12px;opacity:.85;margin-top:6px;">' + issueText + '</div></div></div>' +
+        '<div class="sc-tags">' + tags + '</div>' +
+        '<div class="sc-footer">用药安全科普 · 信息仅供参考，不构成医学建议 ｜ ' + formatDate() + '</div>';
+}
+function formatDate() {
+    var now = new Date();
+    return now.getFullYear() + "年" + (now.getMonth() + 1) + "月" + now.getDate() + "日";
+}
+function copyShareText() {
+    var d = reportData;
+    var lines = [
+        "💊 家庭药箱大检查 - 我的药箱健康报告",
+        "评分：" + d.totalScore + " 分 ｜ " + d.level.name,
+        d.issues.length === 0 ? "全部维度表现优秀，无待整改项 🎉" : "发现 " + d.issues.length + " 项待整改建议：",
+        ""
+    ];
+    d.issues.forEach(function (it, i) {
+        lines.push((i + 1) + ". 【" + it.dim + "】" + it.problem + " → " + it.solution);
+    });
+    lines.push("");
+    lines.push("用药安全科普 · 信息仅供参考，不构成医学诊断或治疗建议。");
+    var text = lines.join("\n");
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(function () { alert("分享文案已复制 ✅"); });
+    } else {
+        var ta = document.createElement("textarea");
+        ta.value = text;
+        document.body.appendChild(ta); ta.select();
+        document.execCommand("copy"); document.body.removeChild(ta);
+        alert("分享文案已复制 ✅");
+    }
+}
+function downloadShareImg() {
+    var d = reportData;
+    var W = 640, H = 860;
+    var c = document.createElement("canvas");
+    c.width = W; c.height = H;
+    var ctx = c.getContext("2d");
+    var g = ctx.createLinearGradient(0, 0, W, H);
+    g.addColorStop(0, "#1B5FA8"); g.addColorStop(0.55, "#2E7DD1"); g.addColorStop(1, "#2FA98C");
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    ctx.globalAlpha = 0.08; ctx.fillStyle = "#fff";
+    ctx.beginPath(); ctx.arc(560, 80, 120, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(50, 750, 160, 0, Math.PI * 2); ctx.fill();
+    ctx.globalAlpha = 1;
+    ctx.textAlign = "center"; ctx.fillStyle = "#fff";
+    ctx.font = "bold 52px 'PingFang SC','Microsoft YaHei',sans-serif";
+    ctx.fillText("💊 家庭药箱大检查", W / 2, 120);
+    ctx.font = "22px 'PingFang SC','Microsoft YaHei',sans-serif";
+    ctx.fillText("我的家庭药箱健康报告", W / 2, 170);
+    ctx.beginPath(); ctx.arc(W / 2, 320, 110, 0, Math.PI * 2);
+    ctx.fillStyle = "rgba(255,255,255,0.12)"; ctx.fill();
+    ctx.font = "bold 90px 'PingFang SC','Microsoft YaHei',sans-serif";
+    ctx.fillText(String(d.totalScore), W / 2, 330);
+    ctx.font = "20px 'PingFang SC','Microsoft YaHei',sans-serif";
+    ctx.fillStyle = d.level.key === "good" ? "#4CC3A4" : d.level.key === "mid" ? "#F7B94C" : "#F0735C";
+    ctx.fillText(d.level.name, W / 2, 395);
+    ctx.fillStyle = "#fff"; ctx.font = "22px 'PingFang SC','Microsoft YaHei',sans-serif";
+    var issueCount = d.issues.length;
+    ctx.fillText(issueCount === 0 ? "全部维度表现优秀，无待整改项 🎉" : "发现 " + issueCount + " 项待整改建议", W / 2, 470);
+    ctx.font = "18px 'PingFang SC','Microsoft YaHei',sans-serif";
+    ctx.fillStyle = "rgba(255,255,255,0.88)";
+    ctx.fillText("扫码自查 · 个性化建议 · 扫码识药", W / 2, 510);
+    ctx.fillStyle = "rgba(255,255,255,0.75)"; ctx.font = "18px 'PingFang SC','Microsoft YaHei',sans-serif";
+    ctx.fillText(formatDate(), W / 2, 770);
+    ctx.font = "15px 'PingFang SC','Microsoft YaHei',sans-serif";
+    ctx.fillStyle = "rgba(255,255,255,0.85)";
+    ctx.fillText("信息仅供参考，不构成医学诊断或治疗建议", W / 2, 812);
+    ctx.fillText("用药请遵医嘱或咨询执业药师", W / 2, 840);
+    var a = document.createElement("a");
+    a.download = "家庭药箱大检查分享卡_" + d.totalScore + "分.png";
+    a.href = c.toDataURL("image/png");
+    a.click();
+}
+
+/* ========== 演示扫码（保留原功能） ========== */
+function renderDrugGrid() {
+    var grid = document.getElementById("drugGrid");
+    grid.innerHTML = "";
+    DRUGS.forEach(function (drug, i) {
+        var el = document.createElement("div");
+        el.className = "drug-item";
+        el.innerHTML = '<div class="d-icon">' + drug.icon + '</div><div class="d-name">' + drug.name + '</div><div class="d-cat">' + drug.cat + '</div><div class="d-code">' + drug.code + '</div>';
+        el.onclick = function () { simulateScan(i); };
+        grid.appendChild(el);
+    });
+}
+function simulateScan(idx) {
+    var drug = DRUGS[idx];
+    var stage = document.getElementById("arStage");
+    var barcode = document.getElementById("arBarcode");
+    var state = document.getElementById("arState");
+    hideDrugResult();
+    stage.classList.add("scanning");
+    barcode.innerHTML = makeBarcode(drug.code);
+    barcode.classList.add("show");
+    state.textContent = "📡 正在识别条码 " + drug.code + " ...";
+    setTimeout(function () {
+        stage.classList.remove("scanning");
+        barcode.classList.remove("show");
+        state.textContent = "✅ 识别成功：" + drug.name + "（匹配内置演示库命中）";
+        showDrugResult(drug, "local", "内置演示数据");
+    }, 1500);
+}
+function makeBarcode(code) {
+    var seed = 0;
+    for (var i = 0; i < code.length; i++) seed += code.charCodeAt(i);
+    var s = seed;
+    var html = '<div class="bc-lines">';
+    for (var j = 0; j < 42; j++) {
+        s = (s * 9301 + 49297) % 233280;
+        var w = (s % 3) + 1;
+        html += '<i style="width:' + w + 'px"></i>';
+        if (j % 2 === 1) html += '<i style="width:1px;background:#fff"></i>';
+    }
+    html += '</div><div class="bc-num">' + code + '</div>';
+    return html;
+}
+
+/* ========== 药品结果展示（统一出口） ========== */
+function hideDrugResult() {
+    var box = document.getElementById("drugResult");
+    box.classList.remove("show"); box.innerHTML = "";
+}
+function showDrugResult(drug, srcKey, srcLabel) {
+    var box = document.getElementById("drugResult");
+    var badge = '<span class="src-badge ' + (srcKey === "openfda" ? "openfda" : "local") + '">' + srcLabel + '</span>';
+    box.innerHTML =
+        '<div class="dr-head"><div class="dr-icon">' + drug.icon + '</div><div><div class="dr-name">' + drug.name + badge + '</div><span class="dr-cat">' + drug.cat + ' ｜ 批准文号：' + drug.match + '</span></div></div>' +
+        '<div class="dr-block"><h5>💡 功效与适用症状</h5><p>' + drug.effect + '</p></div>' +
+        '<div class="dr-block"><h5>💊 用法用量</h5><p>' + drug.usage + '</p></div>' +
+        '<div class="dr-block"><h5>⚠️ 注意事项</h5><p>' + drug.warn + '</p></div>' +
+        '<div class="dr-block"><h5>🏠 储存要求</h5><p>' + drug.store + '</p></div>' +
+        '<div class="dr-block"><h5>📅 有效期提示</h5><p>' + drug.exp + '</p></div>' +
+        '<div class="dr-warn">⚠️ ' + (srcKey === "openfda" ? "该药品信息来自 <b>openFDA 公开数据</b>，为美国 FDA 数据库英文标签字段的译文整理。" : "该药品信息为 <b>内置演示数据</b>，识别匹配结果为模拟展示。") + '</div>' +
+        '<div class="dr-disclaimer">⚠️ <b>免责声明：</b>信息仅供参考，不构成医学诊断或治疗建议；实际用药请以药品说明书及执业药师指导为准，用药请遵医嘱。</div>';
+    box.classList.add("show");
+    box.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+/* ========== 真实摄像头扫码（BarcodeDetector + getUserMedia） ========== */
+function needSecure() {
+    var h = location.hostname;
+    return location.protocol !== "https:" && h !== "localhost" && h !== "127.0.0.1";
+}
+function checkHttps() {
+    var tip = document.getElementById("httpsTip");
+    if (needSecure()) tip.classList.add("show");
+}
+function supportBarcodeDetector() {
+    return typeof window !== "undefined" && "BarcodeDetector" in window;
+}
+function toggleCamera() {
+    if (camStream) { stopCamera(); return; }
+    var status = document.getElementById("camStatus");
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        status.className = "cam-status err";
+        status.textContent = "✗ 当前浏览器不支持摄像头访问（需 HTTPS 或 localhost 的安全上下文）。请使用上传条码图片或手动输入。";
+        return;
+    }
+    status.className = "cam-status";
+    status.textContent = "⏳ 正在请求摄像头权限，请在浏览器弹窗中点击允许...";
+    navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" } } }).then(function (stream) {
+        camStream = stream;
+        var video = document.getElementById("camVideo");
+        video.srcObject = stream;
+        video.play().catch(function () {});
+        document.getElementById("camBox").classList.add("on");
+        document.getElementById("camBtn").textContent = "📷 摄像头已开启";
+        if (supportBarcodeDetector()) {
+            camDetector = new BarcodeDetector({ formats: ["ean_13", "ean_8", "upc_a", "upc_e", "code_128", "code_39", "qr_code", "itf"] });
+            status.className = "cam-status";
+            status.textContent = "✅ 摄像头已开启，正在实时识别条码，请将条码对准扫描框...";
+            camTimer = setInterval(detectTick, 350);
+        } else {
+            status.className = "cam-status warn";
+            status.textContent = "⚠️ 当前浏览器不支持 BarcodeDetector 实时识别，请使用上传条码图片或手动输入（Chrome / Edge 新版支持实时识别）。";
+        }
+    }).catch(function (err) {
+        status.className = "cam-status err";
+        if (err && (err.name === "NotAllowedError" || err.name === "PermissionDeniedError")) {
+            status.textContent = "✗ 摄像头权限被拒绝。请在浏览器地址栏/设置中允许摄像头访问后重试，或使用上传条码图片 / 手动输入。";
+        } else if (err && err.name === "NotFoundError") {
+            status.textContent = "✗ 未检测到摄像头设备。请使用上传条码图片或手动输入。";
+        } else {
+            status.textContent = "✗ 摄像头开启失败：" + (err ? err.name : "未知错误") + "。请使用上传条码图片或手动输入。";
+        }
+    });
+}
+function detectTick() {
+    if (!camDetector || !camStream) return;
+    camDetector.detect(document.getElementById("camVideo")).then(function (codes) {
+        if (codes && codes.length > 0) {
+            var code = codes[0].rawValue;
+            stopCamera();
+            setCamStatus("✅ 识别成功：" + code, "");
+            handleCode(code);
+        }
+    }).catch(function () {});
+}
+function stopCamera() {
+    if (camStream) {
+        camStream.getTracks().forEach(function (t) { t.stop(); });
+        camStream = null;
+        var video = document.getElementById("camVideo");
+        if (video) video.srcObject = null;
+        document.getElementById("camBox").classList.remove("on");
+        var btn = document.getElementById("camBtn");
+        if (btn) btn.textContent = "📷 开启摄像头";
+        if (camTimer) { clearInterval(camTimer); camTimer = null; }
+        camDetector = null;
+    }
+}
+function setCamStatus(msg, cls) {
+    var st = document.getElementById("camStatus");
+    st.className = "cam-status" + (cls ? " " + cls : "");
+    st.textContent = msg;
+}
+function handleUploadBarcode(ev) {
+    var f = ev.target.files && ev.target.files[0];
+    if (!f) return;
+    if (!supportBarcodeDetector()) {
+        setCamStatus("✗ 当前浏览器不支持图片条码识别，请手动输入条码或药品名称。", "err");
+        return;
+    }
+    setCamStatus("⏳ 正在识别上传图片中的条码...", "");
+    var img = new Image();
+    img.onload = function () {
+        new BarcodeDetector().detect(img).then(function (codes) {
+            if (codes && codes.length > 0) {
+                var code = codes[0].rawValue;
+                setCamStatus("✅ 图片识别成功：" + code, "");
+                handleCode(code);
+            } else {
+                setCamStatus("✗ 图片中未识别到条码，请更换清晰的条码图片或手动输入。", "err");
+            }
+        }).catch(function () {
+            setCamStatus("✗ 图片识别失败，请手动输入条码或药品名称。", "err");
+        });
+    };
+    img.onerror = function () { setCamStatus("✗ 图片加载失败，请重试。", "err"); };
+    img.src = URL.createObjectURL(f);
+}
+
+/* ========== 微信 JS-SDK 扫码 ========== */
+function isWeChatBrowser() {
+    return /MicroMessenger/i.test(navigator.userAgent);
+}
+function wechatConfigured() {
+    return WECHAT_CONFIG.appId && WECHAT_CONFIG.timestamp && WECHAT_CONFIG.nonceStr && WECHAT_CONFIG.signature;
+}
+function setupWeChatScan() {
+    var box = document.getElementById("wxBox");
+    if (!isWeChatBrowser()) {
+        box.innerHTML = "📱 未检测到微信内置浏览器：自动使用浏览器 <b>BarcodeDetector 摄像头扫码</b>（Chrome / Edge）或上传条码 / 手动输入。若需微信扫码，请在微信中打开本页面。";
+        return;
+    }
+    if (!wechatConfigured()) {
+        box.innerHTML = "📱 检测到微信内置浏览器：尚未配置微信 JS-SDK（appId / timestamp / nonceStr / signature 为空），已自动回退到浏览器摄像头扫码 / 上传条码 / 手动输入。<div class='wx-hint'>配置方法见 README.md：公众号 JS 接口安全域名 + 后端签名接口。</div>";
+        return;
+    }
+    box.innerHTML = "⏳ 正在初始化微信 JS-SDK...";
+    var s = document.createElement("script");
+    s.src = WX_JS_SRC;
+    s.onload = function () {
+        if (typeof wx === "undefined") {
+            box.innerHTML = "📱 微信 JS-SDK 加载失败，已回退到浏览器扫码方案。";
+            return;
+        }
+        wx.config({
+            debug: false,
+            appId: WECHAT_CONFIG.appId,
+            timestamp: WECHAT_CONFIG.timestamp,
+            nonceStr: WECHAT_CONFIG.nonceStr,
+            signature: WECHAT_CONFIG.signature,
+            jsApiList: ["scanQRCode"]
+        });
+        wx.ready(function () {
+            box.innerHTML = "📱 微信扫码已就绪，点击下方按钮调用系统扫码：<div style='margin-top:8px;'><button class='btn btn-primary' style='padding:10px 22px;font-size:14px;' onclick='wxScan()'>📱 微信扫码识药</button></div>";
+        });
+        wx.error(function (res) {
+            box.innerHTML = "📱 微信 JS-SDK 签名验证失败（" + (res && res.errMsg ? res.errMsg : "未知错误") + "），已回退到浏览器摄像头扫码方案。请检查 appId / timestamp / nonceStr / signature 是否正确。<div class='wx-hint'>配置方法见 README.md。</div>";
+        });
+    };
+    s.onerror = function () {
+        box.innerHTML = "📱 微信 JS-SDK 加载失败（网络原因），已回退到浏览器摄像头扫码方案。";
+    };
+    document.head.appendChild(s);
+}
+function wxScan() {
+    if (typeof wx === "undefined") return;
+    wx.scanQRCode({
+        needResult: 1,
+        scanType: ["barCode", "qrCode"],
+        success: function (res) {
+            var resultStr = res.resultStr || "";
+            var code = resultStr.indexOf(",") >= 0 ? resultStr.split(",")[1] : resultStr;
+            setCamStatus("✅ 微信扫码成功：" + code, "");
+            handleCode(code);
+        },
+        fail: function () {
+            setCamStatus("✗ 微信扫码取消或失败，请重试。", "err");
+        }
+    });
+}
+
+/* ========== openFDA 联网查询与回退 ========== */
+function doNetQuery() {
+    var kw = document.getElementById("netInput").value.trim();
+    if (!kw) { showMissMsg("请输入药品名称或 NDC 码后再查询。"); return; }
+    queryDrug(kw, "net");
+}
+function doNetQueryWith(kw) {
+    document.getElementById("netInput").value = kw;
+    queryDrug(kw, "net");
+}
+function queryDrug(kw, from) {
+    var keyword = String(kw || "").trim();
+    if (!keyword) return;
+    if (from === "manual") {
+        document.getElementById("manualInput").value = keyword;
+        showARPanel("net");
+        document.getElementById("netInput").value = keyword;
+    }
+    setNetLoading(true);
+    var normalized = keyword.replace(/\s+/g, "");
+    var isNumeric = /^\d[\d-]*$/.test(normalized);
+
+    // 1) 数字串：优先内置条码匹配 → openFDA NDC 查询 → 回退
+    if (isNumeric) {
+        var localByCode = DRUGS.filter(function (d) { return d.code === normalized || (d.match && d.match.replace(/[^0-9]/g, "") === normalized); })[0];
+        if (localByCode) {
+            setNetLoading(false);
+            showDrugResult(localByCode, "local", "内置演示数据（条码命中）");
+            return;
+        }
+        queryNDC(normalized).then(function (detail) {
+            setNetLoading(false);
+            if (detail) showOpenFDAResult(detail, "NDC 查询命中：" + normalized);
+            else showMissMsg("openFDA 未命中 NDC：<b>" + normalized + "</b>。已回退提示：内置演示库仅含 10 种药品，请尝试输入药品名称查询。");
+        }).catch(function () {
+            setNetLoading(false);
+            showMissMsg("openFDA 查询失败（网络错误或限流），NDC：<b>" + normalized + "</b>。请稍后重试或输入药品名称。");
+        });
+        return;
+    }
+
+    // 2) 名称：先内置库匹配 → openFDA label 查询 → 回退
+    var localByName = matchLocalByName(keyword);
+    if (localByName) {
+        setNetLoading(false);
+        showDrugResult(localByName, "local", "内置演示数据（名称命中）");
+        return;
+    }
+    queryLabelByName(keyword).then(function (detail) {
+        setNetLoading(false);
+        if (detail) showOpenFDAResult(detail, "按名称查询命中：" + keyword);
+        else showMissMsg("openFDA 未命中药品：<b>" + keyword + "</b>（演示数据库中也没有匹配项）。可尝试英文名查询，如 ibuprofen / amoxicillin。");
+    }).catch(function () {
+        setNetLoading(false);
+        showMissMsg("openFDA 查询失败（网络错误或限流）：<b>" + keyword + "</b>。已提示回退，请稍后重试。");
+    });
+}
+function matchLocalByName(kw) {
+    var key = String(kw || "").replace(/\s+/g, "").toLowerCase();
+    var hit = null;
+    DRUGS.forEach(function (d) {
+        if (!hit && (d.name.replace(/\s+/g, "").indexOf(key) >= 0 || key.indexOf(d.name.replace(/\s+/g, "")) >= 0)) hit = d;
+    });
+    if (!hit) {
+        var mapped = ENGLISH_MAP[key];
+        if (mapped) DRUGS.forEach(function (d) { if (!hit && d.openfda === mapped) hit = d; });
+    }
+    return hit;
+}
+function toStr(v) {
+    if (!v) return "";
+    if (Array.isArray(v)) return v.join("\n");
+    if (typeof v === "string") return v;
+    return JSON.stringify(v);
+}
+function queryNDC(ndc) {
+    var clean = ndc.replace(/[^0-9-]/g, "");
+    var api = "https://api.fda.gov/drug/ndc.json?search=product_ndc:%22" + encodeURIComponent(clean) + "%22&limit=1";
+    return fetch(api).then(function (resp) {
+        if (!resp.ok) return null;
+        return resp.json();
+    }).then(function (data) {
+        var r = data && data.results && data.results[0];
+        if (!r) return null;
+        var detail = {
+            icon: "🧪",
+            name: (r.brand_name || r.generic_name || "未命名药品"),
+            cat: (r.dosage_form ? r.dosage_form + (r.route ? " · " + r.route : "") : "药品"),
+            match: "NDC: " + (r.product_ndc || ndc),
+            effect: "", usage: "", warn: "", store: "", exp: "以实际包装标注的有效期为准。"
+        };
+        if (r.generic_name) {
+            return queryLabelByGeneric(r.generic_name).then(function (labelDetail) {
+                if (labelDetail) {
+                    detail.name = labelDetail.name || detail.name;
+                    detail.effect = labelDetail.effect;
+                    detail.usage = labelDetail.usage;
+                    detail.warn = labelDetail.warn;
+                    detail.store = labelDetail.store;
+                    detail.exp = labelDetail.exp || detail.exp;
+                    detail.cat = (r.dosage_form ? r.dosage_form : detail.cat);
+                }
+                return detail;
+            }).catch(function () { return detail; });
+        }
+        return detail;
+    });
+}
+function queryLabelByGeneric(genericName) {
+    var api = "https://api.fda.gov/drug/label.json?search=openfda.generic_name:%22" + encodeURIComponent(genericName) + "%22&limit=1";
+    return fetch(api).then(function (resp) {
+        if (!resp.ok) return null;
+        return resp.json();
+    }).then(function (data) {
+        var r = data && data.results && data.results[0];
+        if (!r) return null;
+        return parseLabelResult(r);
+    });
+}
+function queryLabelByName(name) {
+    var mapped = ENGLISH_MAP[name.replace(/\s+/g, "").toLowerCase()] || name;
+    return queryLabelByGeneric(mapped);
+}
+function parseLabelResult(r) {
+    var openfda = r.openfda || {};
+    var detail = {
+        icon: "🧪",
+        name: (openfda.brand_name && openfda.brand_name[0]) ? openfda.brand_name[0] : ((openfda.generic_name && openfda.generic_name[0]) || "FDA 药品"),
+        cat: "openFDA 公开数据",
+        match: "FDA 标签查询",
+        effect: toStr(r.indications_and_usage) || "（openFDA 未返回适应症字段）",
+        usage: toStr(r.dosage_and_administration) || "（openFDA 未返回用法用量字段）",
+        warn: toStr(r.warnings) || toStr(r.warnings_and_cautions) || "（openFDA 未返回注意事项字段）",
+        store: toStr(r.storage_and_handling) || "（openFDA 未返回储存要求字段）",
+        exp: "以实际包装标注的有效期为准。"
+    };
+    if (openfda.generic_name && openfda.generic_name[0]) detail.name = openfda.brand_name && openfda.brand_name[0] ? openfda.brand_name[0] : openfda.generic_name[0];
+    if (openfda.product_ndc && openfda.product_ndc[0]) detail.match = "NDC: " + openfda.product_ndc[0];
+    return detail;
+}
+function showOpenFDAResult(detail, note) {
+    var box = document.getElementById("drugResult");
+    var badge = '<span class="src-badge openfda">openFDA 公开数据</span>';
+    box.innerHTML =
+        '<div class="dr-head"><div class="dr-icon">' + detail.icon + '</div><div><div class="dr-name">' + detail.name + badge + '</div><span class="dr-cat">' + detail.cat + ' ｜ ' + detail.match + '</span><div style="font-size:12px;color:var(--text-light);margin-top:4px;">' + note + '</div></div></div>' +
+        '<div class="dr-block"><h5>💡 适应症（openFDA indications_and_usage）</h5><p>' + detail.effect + '</p></div>' +
+        '<div class="dr-block"><h5>💊 用法用量（openFDA dosage_and_administration）</h5><p>' + detail.usage + '</p></div>' +
+        '<div class="dr-block"><h5>⚠️ 注意事项（openFDA warnings）</h5><p>' + detail.warn + '</p></div>' +
+        '<div class="dr-block"><h5>🏠 储存要求（openFDA storage_and_handling）</h5><p>' + detail.store + '</p></div>' +
+        '<div class="dr-block"><h5>📅 有效期提示</h5><p>' + detail.exp + '</p></div>' +
+        '<div class="dr-warn">⚠️ 以上字段来自 <b>openFDA 公开数据</b>（美国 FDA 药品标签英文原文整理），英文标签与中文包装说明书可能存在差异，仅供参考。</div>' +
+        '<div class="dr-disclaimer">⚠️ <b>免责声明：</b>信息仅供参考，不构成医学诊断或治疗建议；实际用药请以中国药品说明书及执业药师指导为准，用药请遵医嘱。</div>';
+    box.classList.add("show");
+    box.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+function showMissMsg(html) {
+    var box = document.getElementById("drugResult");
+    box.innerHTML = '<div class="dr-miss">😕 <b>未命中 / 查询失败：</b>' + html + '</div>';
+    box.classList.add("show");
+    box.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+function setNetLoading(on) {
+    document.getElementById("netLoading").classList.toggle("show", on);
+}
+
+/* ========== 条码统一处理（扫码/上传/输入/微信共用） ========== */
+function handleCode(code) {
+    var c = String(code || "").trim();
+    if (!c) return;
+    showARPanel("net");
+    document.getElementById("netInput").value = c;
+    queryDrug(c, "net");
+}
+
+/* ========== 初始化 ========== */
+function init() {
+    renderDrugGrid();
+    checkHttps();
+    setupWeChatScan();
+}
+init();
+</script>
+</body>
+</html>
